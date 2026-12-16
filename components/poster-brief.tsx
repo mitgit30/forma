@@ -1,4 +1,4 @@
-import { Check, Image as ImageIcon, Printer, Smartphone } from "lucide-react";
+import { ArrowLeft, Check, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Button } from "./ui/button";
 import {
@@ -7,8 +7,6 @@ import {
   type PosterBrief as Brief,
   type PosterFormat,
 } from "@/lib/poster";
-
-const formatIcons = { post: ImageIcon, story: Smartphone, print: Printer };
 
 export function PosterBrief({
   onCreate,
@@ -26,7 +24,7 @@ export function PosterBrief({
 
   return (
     <form
-      className="poster-brief"
+      className="brief-card"
       onSubmit={(event) => {
         event.preventDefault();
         if (hasText)
@@ -37,11 +35,11 @@ export function PosterBrief({
           });
       }}
     >
-      <h2>Let’s set up your poster</h2>
-      <fieldset className="poster-formats">
-        <legend>Where will you share it?</legend>
+      <h2>Set up your poster</h2>
+      <fieldset className="format-grid">
+        <legend>Choose a format</legend>
         {(Object.keys(posterFormats) as PosterFormat[]).map((format) => {
-          const Icon = formatIcons[format];
+          const { width, height, label, ratio } = posterFormats[format];
           return (
             <Button
               key={format}
@@ -51,14 +49,21 @@ export function PosterBrief({
               aria-pressed={brief.format === format}
               onClick={() => setBrief({ ...brief, format })}
             >
-              <Icon size={16} /> {posterFormats[format].label}
-              {brief.format === format && <Check size={14} />}
+              <span
+                className="format-art"
+                style={{ aspectRatio: width / height }}
+                aria-hidden="true"
+              />
+              {label}
+              <small>{format === "print" ? "A series" : ratio}</small>
+              {brief.format === format && <Check size={16} />}
             </Button>
           );
         })}
       </fieldset>
+      <p className="brief-hint">Add a headline, a business name, or both.</p>
       <label>
-        Poster text <small>optional if you enter a business name</small>
+        Headline
         <input
           autoComplete="off"
           maxLength={posterLimits.headline}
@@ -70,7 +75,7 @@ export function PosterBrief({
         />
       </label>
       <label>
-        Business name <small>optional</small>
+        Business name
         <input
           autoComplete="organization"
           maxLength={posterLimits.business}
@@ -81,12 +86,12 @@ export function PosterBrief({
           }
         />
       </label>
-      <div className="poster-actions">
+      <div className="brief-actions">
         <Button type="button" variant="ghost" onClick={onBack}>
-          Edit request
+          <ArrowLeft size={16} /> Edit request
         </Button>
         <Button type="submit" disabled={!hasText}>
-          Create poster
+          <Sparkles size={16} /> Create poster
         </Button>
       </div>
     </form>
