@@ -135,6 +135,9 @@
   }
 }
 @media (max-width: 760px) {
+  .landing-bar nav {
+    gap: 10px;
+  }
   .landing-bar {
     min-height: 68px;
   }

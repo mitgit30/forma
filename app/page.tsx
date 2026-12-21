@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, LogOut } from "lucide-react";
 import { StudioMark } from "@/components/studio-mark";
 import { SampleViewer } from "@/components/sample-viewer";
 import { Button } from "@/components/ui/button";
 import { APP_NAME } from "@/lib/config";
+import { reviewPassword } from "@/lib/reviewer";
+import { signOut } from "./login/actions";
 import "./home.css";
 
 export default function Home() {
@@ -23,6 +25,13 @@ export default function Home() {
               Open studio <ArrowUpRight size={16} />
             </Link>
           </Button>
+          {reviewPassword() && (
+            <form action={signOut}>
+              <button type="submit" className="flex items-center" aria-label="Sign out" title="Sign out">
+                <LogOut size={18} />
+              </button>
+            </form>
+          )}
         </nav>
       </header>
       <main>

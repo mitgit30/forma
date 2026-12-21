@@ -13,6 +13,7 @@ export async function streamReply(
       body: JSON.stringify(input),
       signal,
     });
+    if (response.status === 401) return "session_expired";
     if (response.status === 400) return "bad_prompt";
     if (!response.ok || !response.body) return "network";
     const reader = response.body

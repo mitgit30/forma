@@ -13,6 +13,7 @@ export type Clarification = {
 export type MediaType = "image" | "video";
 export type OutputMode = MediaType | "auto";
 export type ErrorCode =
+  | "session_expired"
   | "bad_prompt"
   | "timeout"
   | "network"

@@ -20,6 +20,12 @@ Forma is a chat-based studio for creating and editing images in everyday languag
 
 Café, bakery, and small-shop owners were the first audience I designed for. Someone asking for an image for their bakery might need a window poster, an Instagram post, or a product photo. That use case shaped the guided flow. Forma asks for the missing detail when it would change the result and carries the same approach into personal, creative, and professional requests.
 
+## Reviewer access
+
+Open the HTTPS link in the submission email. The username is `reviewer`. Enter the password provided privately with the link and select **Sign in**. No account or access request is needed. Sessions last 12 hours. Use the sign-out icon on the homepage to leave the demo.
+
+For deployment, set `REVIEW_PASSWORD` in the hosting environment before building. Use a unique random password of at least 20 characters. Share it privately and rotate it after review. Changing the password invalidates existing sessions. Keep the fal key private.
+
 ## Run locally
 
 Use Node.js 20.9 or later and npm. From the repository root, install the locked dependencies.
@@ -32,6 +38,7 @@ For live image generation, create `.env.local` in the repository root. Use your 
 
 ```dotenv
 AGENT_PROVIDER=fal
+REVIEW_PASSWORD=
 FAL_KEY=your_fal_agent_preset_key
 FAL_DEFAULT_IMAGE_MODEL=fal-ai/flux/schnell
 ```
@@ -40,6 +47,7 @@ FAL_DEFAULT_IMAGE_MODEL=fal-ai/flux/schnell
 | --- | --- |
 | `AGENT_PROVIDER` | Set to `fal` for live generation. Defaults to `mock`, which returns local sample images without credentials. |
 | `FAL_KEY` | Required in live mode. The server uses it to call the fal Agent SDK. |
+| `REVIEW_PASSWORD` | Required in live mode. Set a random password of at least 20 characters. In mock mode, omit this variable to run without a login. |
 | `FAL_DEFAULT_IMAGE_MODEL` | Optional. Defaults to `fal-ai/flux/schnell`. |
 | `FAL_BUSINESS_SKILL_ENABLED` | Optional. Defaults to `true`. Set to `false` to run live generation without the local-business skill. |
 
@@ -53,7 +61,7 @@ Open [Forma locally](http://localhost:3000). For the offline provider, omit `.en
 
 ## Using Forma
 
-1. Select **Start creating** and describe an image. Try “Make a tall phone wallpaper with sand dunes at sunset” for a specific brief, or “Make an image for my bakery” to see how the live agent may ask what the image is for.
+1. Select **Start creating** and describe an image. Try “Make a tall phone wallpaper with sand dunes at sunset” for a specific brief. For “Turn my survey results into a chart”, the live agent should ask for the missing data before drawing anything. Ask for a blank template if you plan to add the content yourself.
 2. Once the image appears, open the preview or select **Download**. Select **Edit image** on any generated result and describe what to change. Forma keeps the original and the new version in the thread.
 3. Use **Create an editable poster** when you want to control the wording yourself. Update the text in the result and download a PNG.
 
@@ -64,5 +72,6 @@ The chat lives in memory. Refreshing the page or starting a new chat clears the 
 - Next.js App Router, TypeScript, Tailwind CSS, and shadcn/ui components power the web app.
 - The browser sends a request to [`/api/chat`](app/api/chat/route.ts). The server keeps the fal key private and streams full snapshots over server-sent events. The [chat UI](components/chat-studio.tsx) replaces the matching reply as each snapshot arrives.
 - Both providers implement the same [`AgentProvider` contract](lib/agent/types.ts). The [fal adapter](lib/agent/fal.ts) resumes clarification in the same conversation, turns tool events into readable activity, and passes the selected image artifact to Nano Banana Edit.
+- Before model selection, the live agent checks whether it has enough information to produce a usable result, including for edits and editable poster artwork. The agent decides from the conversation whether to ask up to three questions. Forma shows them one at a time and sends the answers together. This uses the existing agent call. Mock mode returns samples without interpreting the brief.
 - [Model routing](lib/agent/image-routing.ts) defaults to FLUX Schnell. The agent can choose GPT Image 2 at low quality for precise text or layout, or Nano Banana 2 at 1K for a more involved composition. I designed routing to keep everyday requests inexpensive and spend more only when a stronger model can improve the user’s result. Editable poster backgrounds use the default model because Forma places the lettering separately.
 

@@ -1,3 +1,5 @@
+import type { NextRequest } from "next/server";
+import { hasAccess, sessionCookie } from "@/lib/reviewer";
 import { getProvider } from "@/lib/agent/provider";
 import { initialSnapshot, type AgentInput } from "@/lib/agent/types";
 import { isPosterBrief } from "@/lib/poster";
@@ -37,7 +39,11 @@ function isAnswerSubmission(value: unknown): boolean {
   );
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  if (!hasAccess(request.cookies.get(sessionCookie)?.value))
+    return new Response(null, { status: 401 });
+  if (!request.headers.get("content-type")?.startsWith("application/json"))
+    return new Response(null, { status: 415 });
   const body = await request.json().catch(() => null);
   if (
     !body ||

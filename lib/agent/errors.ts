@@ -6,6 +6,7 @@ export const posterExportError =
   "Forma couldn’t prepare the poster for download.";
 
 export const errorMessages: Record<ErrorCode, string> = {
+  session_expired: "Your session expired. Sign in again in a new tab, then retry here.",
   image_reference:
     "That image couldn’t be opened for editing. Select Edit image on the original result and try again.",
   bad_prompt:

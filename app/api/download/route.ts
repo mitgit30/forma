@@ -1,3 +1,5 @@
+import type { NextRequest } from "next/server";
+import { hasAccess, sessionCookie } from "@/lib/reviewer";
 import { providerName } from "@/lib/agent/env";
 import { readFalDownload } from "@/lib/agent/download";
 import { downloadError } from "@/lib/agent/errors";
@@ -13,7 +15,9 @@ const extensions: Record<string, string> = {
   "video/quicktime": "mov",
 };
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
+  if (!hasAccess(request.cookies.get(sessionCookie)?.value))
+    return new Response(null, { status: 401 });
   const token = new URL(request.url).searchParams.get("token");
   const source =
     token && providerName() === "fal" ? readFalDownload(token) : null;

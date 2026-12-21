@@ -22,6 +22,18 @@ import {
   type Snapshot,
 } from "./types";
 
+// Let the same agent that sees the conversation decide what is missing.
+// This check comes before model selection, including on edits and poster art.
+const clarificationInstructions = [
+  "Before choosing a model or calling a media tool, decide what the user wants to do with the result. Use the current request, relevant conversation, attached image and any answers already given.",
+  "Check whether the user could use the result as requested without filling in missing facts. Assume they want a finished piece unless they ask for a template, background, sample or draft.",
+  "Pause for a structured clarification if competing interpretations would produce different deliverables or the result depends on missing facts. Never silently substitute a blank design, invent real details, leave placeholders or ask for essential information after generating.",
+  "Ask only for missing essentials in one group of up to three short questions in the user's language. Combine related facts. Use free text (allow_text: true) for exact content such as names, wording, dates or locations. Offer tailored clickable choices for decisions, with a custom answer when useful.",
+  "When relevant, let the user explicitly choose to leave wording blank or supply it later. Respect that choice. Never ask for facts the user has supplied, excluded or asked you to invent.",
+  "Use the SDK clarification request and wait for the answers before generating anything. A question in ordinary chat text is insufficient. Apply the answers to the original goal and preserve exact wording.",
+  "If the request is usable as given, proceed directly. A clear visual subject is enough for a standalone image. Choose sensible defaults for optional creative choices. For an edit, keep everything outside the requested change intact.",
+].join("\n");
+
 function editScope(conversationId: string, falConversationId: string) {
   return JSON.stringify(["edit-image", conversationId, falConversationId]);
 }
@@ -203,21 +215,18 @@ export const falProvider: AgentProvider = {
         !poster && input.mode !== "video",
       );
       const replyInstructions = [
+        clarificationInstructions,
+        "Only when the request is ready, follow these generation instructions.",
         instruction,
         ...(input.mode !== "video" && !sourceId ? [routing.instruction] : []),
         "When asked to modify an existing image, use the specified image as an input to fal-ai/nano-banana/edit. If an image artifact is attached, edit that exact image. Preserve everything the user did not ask to change. Return one edited image and leave the original intact.",
-        "Work from the user's words, choose sensible creative defaults, and use earlier creations when the user refers to them.",
-        "Before generating, identify the user's goal. A request like 'Make an image for my bakery' describes a business but leaves the use and subject open. Ask what the image is for before choosing a scene.",
-        "When an answer would materially change the result, use a structured clarification with up to three short questions and a few choices tailored to the request. Reuse business names and exact wording already supplied.",
-        "A poster can be a simple brand introduction, a sign, or an announcement. Treat a named shop asking for a beautiful poster as a brand poster unless the user indicates a promotion. Ask about discounts, prices, or offers only if the user requests a promotion and the detail is needed. For a shop-name poster, use the supplied name and ask about where it will be shown only if that changes the layout.",
-        "Wait for any clarification answers before generating. Once the goal is clear, use sensible defaults and generate one result.",
         "When the brief is clear and immediately before calling the media tool, include a single line starting with 'Result draft:' followed by two short sentences ready to show if the tool returns successfully. Name the deliverable in the user's language and mention one choice from the brief or a relevant refinement. Avoid claiming that specific visual details or exact lettering are correct before you can verify them.",
         "After the media comes back, write a fresh user-facing reply in two or three short sentences without a label. Lead with what you made for this request. Describe a choice that serves the user's goal, or for an edit, say what changed. If useful, suggest one concrete refinement tied to the result. Ground the reply in the brief and what the result confirms. Avoid generic status copy, approval updates, and claims about details you cannot verify.",
         "If a media tool fails, stop and reply exactly 'Generation failed.' Forma will show the recovery message.",
         "Keep model names and technical settings out of the reply unless the user asks about them. Never start another generation without a request.",
-      ].join(" ");
+      ].join("\n");
       const request = poster
-        ? `Create one photo for the artwork panel of a ${posterFormats[poster.format].ratio} poster. Focus on the subject that fits the request. Forma adds any poster text separately, so keep the photo free of lettering, logos, and graphic layouts.\nPoster idea: ${input.prompt}\nPoster text for visual context: ${[poster.business, poster.headline].filter(Boolean).join(" / ")}`
+        ? `The user has already chosen the format and wording of an editable poster. Forma adds that text separately. Only clarify the visual subject if needed. Create one photo for the ${posterFormats[poster.format].ratio} artwork panel without lettering, logos or graphic layouts.\nPoster idea: ${input.prompt}\nPoster text for visual context: ${[poster.business, poster.headline].filter(Boolean).join(" / ")}`
         : input.prompt;
       const instructions = `${replyInstructions}\n\nUser request:\n${request}`;
       const agentInput: AgentRequest["input"] = sourceId
@@ -241,7 +250,7 @@ export const falProvider: AgentProvider = {
             {
               ...(conversation ? { conversation } : {}),
               fal: {
-                ...(!poster && { on_ambiguity: "ask" }),
+                on_ambiguity: "ask",
                 ...(businessSkillEnabled() && { skills: [businessSkill.name] }),
                 generation_settings_overrides:
                   input.mode === "video" || sourceId

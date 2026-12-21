@@ -105,6 +105,11 @@ export function AgentReply({
           <div>
             <strong>Generation interrupted</strong>
             <p>{errorMessages[reply.error ?? "generation"]}</p>
+              {reply.error === "session_expired" && (
+                <a className="mr-4 underline" href="/login" target="_blank" rel="noopener">
+                  Sign in again
+                </a>
+              )}
             {reply.error === "input_required" && reply.text && (
               <p>{reply.text}</p>
             )}

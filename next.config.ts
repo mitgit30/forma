@@ -1,8 +1,10 @@
 import { networkInterfaces } from "node:os";
 import type { NextConfig } from "next";
 import { providerName } from "./lib/agent/env";
+import { reviewPassword } from "./lib/reviewer";
 
 providerName();
+reviewPassword();
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: Object.values(networkInterfaces())

@@ -105,7 +105,9 @@ export function ClarificationCard({
         !questions.some((item) => item.text === request.prompt) && (
           <p className="brief-hint">{request.prompt}</p>
         )}
-      <h2 ref={heading} tabIndex={-1}>{question.text}</h2>
+      <h2 className="question-title" ref={heading} tabIndex={-1}>
+        {question.text}
+      </h2>
       {question.options.length > 0 && (
         <fieldset className="answer-list">
           <legend>{question.multiple ? "Choose all that apply" : "Choose one"}</legend>
