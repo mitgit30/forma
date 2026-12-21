@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
+  entryCookie,
   matches,
   reviewPassword,
   sessionCookie,
@@ -10,7 +11,7 @@ import {
   signedSession,
 } from "@/lib/reviewer";
 
-export async function signIn(_previous: string, form: FormData) {
+export async function signIn(form: FormData) {
   const password = reviewPassword();
   if (!password) redirect("/");
   const supplied = form.get("password");
@@ -23,17 +24,27 @@ export async function signIn(_previous: string, form: FormData) {
   }
 
   const session = signedSession(password, Date.now() + sessionSeconds * 1000);
-  (await cookies()).set(sessionCookie, session, {
+  const jar = await cookies();
+  const options = {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: "lax" as const,
+  };
+  jar.set(sessionCookie, session, {
+    ...options,
     maxAge: sessionSeconds,
     path: "/",
   });
-  redirect("/");
+  // Only the next studio navigation may use this sign-in.
+  jar.set(entryCookie, session, {
+    ...options,
+    maxAge: 60,
+    path: "/studio",
+  });
+  return "";
 }
 
 export async function signOut() {
   (await cookies()).delete(sessionCookie);
-  redirect("/login");
+  redirect("/");
 }

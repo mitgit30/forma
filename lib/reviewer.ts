@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 export const sessionCookie = "forma-review";
+export const entryCookie = "forma-entry";
 export const sessionSeconds = 12 * 60 * 60;
 
 export function reviewPassword() {

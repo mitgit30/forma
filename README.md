@@ -22,7 +22,7 @@ Café, bakery, and small-shop owners were the first audience I designed for. Som
 
 ## Reviewer access
 
-Open the HTTPS link in the submission email. The username is `reviewer`. Enter the password provided privately with the link and select **Sign in**. No account or access request is needed. Sessions last 12 hours. Use the sign-out icon on the homepage to leave the demo.
+Open the public homepage and select **Get started**, **Open studio**, or an example. Sign in as `reviewer` with the password provided privately in the submission email. The studio opens with your selected example, if any. Each new visit or refresh requires a fresh sign-in. An open chat can run for up to 12 hours. Use the sign-out icon on the homepage to end the session.
 
 For deployment, set `REVIEW_PASSWORD` in the hosting environment before building. Use a unique random password of at least 20 characters. Share it privately and rotate it after review. Changing the password invalidates existing sessions. Keep the fal key private.
 
@@ -61,7 +61,7 @@ Open [Forma locally](http://localhost:3000). For the offline provider, omit `.en
 
 ## Using Forma
 
-1. Select **Start creating** and describe an image. Try “Make a tall phone wallpaper with sand dunes at sunset” for a specific brief. For “Turn my survey results into a chart”, the live agent should ask for the missing data before drawing anything. Ask for a blank template if you plan to add the content yourself.
+1. Select **Get started** and describe an image. Try “Make a tall phone wallpaper with sand dunes at sunset” for a specific brief. For “Turn my survey results into a chart”, the live agent should ask for the missing data before drawing anything. Ask for a blank template if you plan to add the content yourself.
 2. Once the image appears, open the preview or select **Download**. Select **Edit image** on any generated result and describe what to change. Forma keeps the original and the new version in the thread.
 3. Use **Create an editable poster** when you want to control the wording yourself. Update the text in the result and download a PNG.
 

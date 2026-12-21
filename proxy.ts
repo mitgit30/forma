@@ -1,16 +1,23 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { hasAccess, sessionCookie } from "./lib/reviewer";
+import { entryCookie, hasAccess, reviewPassword, sessionCookie } from "./lib/reviewer";
 
 export function proxy(request: NextRequest) {
-  const allowed = hasAccess(request.cookies.get(sessionCookie)?.value);
   const login = request.nextUrl.pathname === "/login";
-  if (!allowed && !login) {
-    return NextResponse.redirect(new URL("/login", request.url));
+  if (!reviewPassword()) {
+    return login ? NextResponse.redirect(new URL("/studio", request.url)) : NextResponse.next();
   }
-  if (allowed && login && request.method === "GET") {
-    return NextResponse.redirect(new URL("/", request.url));
+  if (login) return NextResponse.next();
+
+  const session = request.cookies.get(sessionCookie)?.value;
+  if (!hasAccess(session) || request.cookies.get(entryCookie)?.value !== session) {
+    const target = new URL("/login", request.url);
+    const study = request.nextUrl.searchParams.get("study");
+    if (study) target.searchParams.set("study", study);
+    return NextResponse.redirect(target);
   }
-  return NextResponse.next();
+  const response = NextResponse.next();
+  response.cookies.set(entryCookie, "", { path: "/studio", maxAge: 0 });
+  return response;
 }
 
-export const config = { matcher: ["/", "/studio/:path*", "/login"] };
+export const config = { matcher: ["/studio/:path*", "/login"] };

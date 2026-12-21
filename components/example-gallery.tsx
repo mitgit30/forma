@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { examples, studioExamples, type Example } from "@/lib/examples";
@@ -79,13 +78,13 @@ export function ExampleGallery({ onPick }: Props) {
               {content}
             </button>
           ) : (
-            <Link
+            <a
               className="example"
               key={item.title}
-              href={{ pathname: "/studio", query: { study: item.title } }}
+              href={"/studio?study=" + encodeURIComponent(item.title)}
             >
               {content}
-            </Link>
+            </a>
           );
         })}
       </div>

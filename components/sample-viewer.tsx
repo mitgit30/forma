@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useRef } from "react";
 import { ArrowRight, MessageSquareQuote, X } from "lucide-react";
 import { APP_NAME } from "@/lib/config";
@@ -35,9 +34,9 @@ export function SampleViewer() {
             edit your image in chat.
           </p>
           <Button asChild className="hero-cta">
-            <Link href="/studio">
-              Start creating <ArrowRight size={18} />
-            </Link>
+            <a href="/studio">
+              Get started <ArrowRight size={18} />
+            </a>
           </Button>
         </div>
         <button
@@ -66,12 +65,12 @@ export function SampleViewer() {
             <h2 id="prompt-title">{featured.title}</h2>
             <p>{featured.prompt}</p>
             <Button asChild className="hero-cta">
-              <Link
-                href={{ pathname: "/studio", query: { study: featured.title } }}
+              <a
+                href={"/studio?study=" + encodeURIComponent(featured.title)}
                 onClick={() => dialog.current?.close()}
               >
                 Try this prompt <ArrowRight size={17} />
-              </Link>
+              </a>
             </Button>
           </div>
         </dialog>
