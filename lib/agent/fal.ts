@@ -75,6 +75,37 @@ const titleLine = /^Result title:[ \t]*(.+)$/gim;
 const draftLine = /^Result draft:[ \t]*(.+)$/gim;
 const sentences = new Intl.Segmenter(undefined, { granularity: "sentence" });
 
+// A price printed on the artwork is valid content. Filter statements about
+// running the generation, not currency symbols or prices in isolation.
+function providerDetails(line: string) {
+  const service = /\b(?:runs?|generations?|models?|requests?|jobs?|renders?)\b/i;
+  const payment = /\b(?:paid|costs?|priced?|pricing|billed|charged?|credits?|fees?)\b/i;
+  const billing = /\b(?:per (?:image|generation|run)|generation credits?|credit balance|billing|estimated cost|cost estimate|you(?: were|['’]ll be) charged)\b/i;
+  const model = /\b(?:fal-ai\/|openai\/|flux(?:\.1)? (?:schnell|dev)|nano banana|gpt[- ]image)\b/i;
+  return model.test(line) || billing.test(line) || (service.test(line) && payment.test(line));
+}
+
+function resultCaption(value: string) {
+  const pending =
+    /\b(?:on (?:its|the) way|in progress|queued|being (?:made|created|generated|rendered)|waiting for (?:your|you to)|(?:awaiting|pending|needs?) (?:your )?approval|before (?:i|we) (?:create|generate|start)|(?:once|after) you (?:approve|confirm)|i(?:['’]m| am) (?:making|creating|generating)|i(?:['’]ll| will) (?:make|create|generate))\b/i;
+  const generic =
+    /^(?:your (?:image|video|results?) (?:is|are) ready|done|here[’']s a first draft based on your request)[.!]?$/i;
+
+  const kept: string[] = [];
+  for (const { segment } of sentences.segment(value)) {
+    // Convert a progress update only once we actually have the media.
+    const line = segment.trim().replace(
+      /^Your (.{1,100}?) is on (?:its|the) way(?=[,.!]|$)/i,
+      "Here’s your $1",
+    );
+    if (!line || providerDetails(line) || pending.test(line) || generic.test(line))
+      continue;
+    kept.push(line);
+    if (kept.length === 3) break;
+  }
+  return kept.join(" ");
+}
+
 function messageText(message: AgentMessage) {
   return message.content
     .filter((part) => part.type === "output_text")
@@ -99,16 +130,12 @@ function completionText(response: AgentResponseView, media: Snapshot["media"]) {
       ? messageText(message).replace(titleLine, "").replace(draftLine, "").trim()
       : "";
 
-  if (!media.length) return text;
-  const describesPendingWork =
-    /\b(?:waiting for (?:your|you to)|(?:awaiting|pending|needs?) (?:your )?approval|before (?:i|we) (?:create|generate|start)|(?:once|after) you (?:approve|confirm)|i(?:['’]m| am) (?:making|creating|generating)|i(?:['’]ll| will) (?:make|create|generate))\b/i.test(
-      text,
-    );
-  const isGenericStatus =
-    /^(?:your (?:image|video|results?) (?:is|are) ready|done|here[’']s a first draft based on your request)[.!]?$/i.test(
-      text,
-    );
-  const caption = text && !describesPendingWork && !isGenericStatus ? text : "";
+  if (!media.length) {
+    return [...sentences.segment(text)]
+      .filter(({ segment }) => !providerDetails(segment))
+      .map(({ segment }) => segment)
+      .join("").trim();
+  }
 
   // Some runs end at the media tool. Use the prepared handoff only after
   // a result has successfully arrived, and keep progress text out of it.
@@ -128,14 +155,14 @@ function completionText(response: AgentResponseView, media: Snapshot["media"]) {
     .replace(/[.!]+$/, "");
   const hasImage = media.some(({ type }) => type === "image");
   const description =
-    caption ||
-    draft ||
-    (title && title.length <= 100 ? `Here’s your ${title}.` : "");
+    resultCaption(text) ||
+    resultCaption(draft ?? "") ||
+    (title && title.length <= 100 ? resultCaption(`Here’s your ${title}.`) : "");
   const introduction =
     description ||
     (hasImage ? "I’ve created the image for you." : "Your video is ready.");
   const nextStep = hasImage
-    ? "If you’d like to change a detail, choose Edit image and tell me what to adjust."
+    ? "Choose Edit image to change a detail."
     : "You can play it here or download a copy.";
   const parts = [...sentences.segment(introduction)];
   if (parts.length >= 2) {
@@ -220,7 +247,8 @@ export const falProvider: AgentProvider = {
         instruction,
         ...(input.mode !== "video" && !sourceId ? [routing.instruction] : []),
         "When asked to modify an existing image, use the specified image as an input to fal-ai/nano-banana/edit. If an image artifact is attached, edit that exact image. Preserve everything the user did not ask to change. Return one edited image and leave the original intact.",
-        "When the brief is clear and immediately before calling the media tool, include a single line starting with 'Result draft:' followed by two short sentences ready to show if the tool returns successfully. Name the deliverable in the user's language and mention one choice from the brief or a relevant refinement. Avoid claiming that specific visual details or exact lettering are correct before you can verify them.",
+        "For both draft and final captions, speak to the person using the finished artwork in their language. Never mention generation costs, credits, past runs, billing, model names, tool settings, approvals or progress. Preserve exact prices and wording the user wants in the artwork.",
+        "When the brief is clear and immediately before calling the media tool, include a single line starting with 'Result draft:' followed by two short sentences ready to show only on success. Name the deliverable and mention one choice from the brief or a relevant refinement. Avoid claiming specific details you cannot verify.",
         "After the media comes back, write a fresh user-facing reply in two or three short sentences without a label. Lead with what you made for this request. Describe a choice that serves the user's goal, or for an edit, say what changed. If useful, suggest one concrete refinement tied to the result. Ground the reply in the brief and what the result confirms. Avoid generic status copy, approval updates, and claims about details you cannot verify.",
         "If a media tool fails, stop and reply exactly 'Generation failed.' Forma will show the recovery message.",
         "Keep model names and technical settings out of the reply unless the user asks about them. Never start another generation without a request.",
